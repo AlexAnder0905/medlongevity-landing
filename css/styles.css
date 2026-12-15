@@ -331,11 +331,6 @@ em{font-style:italic}
 .person:hover .person__photo img{transform:scale(1.05)}
 .person__photo::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 60%,rgba(43,27,18,.28))}
 .person__ring{position:absolute;inset:14px;border-radius:22px;border:1px solid rgba(255,250,243,.75);z-index:2;pointer-events:none}
-.person__photo--mono{display:grid;place-items:center;background:radial-gradient(70% 70% at 30% 20%,#FFF6E4,transparent 70%),linear-gradient(150deg,var(--cream-2),var(--sand-2))}
-.person__photo--mono::after{display:none}
-.person__photo--mono .person__ring{border-color:var(--line-strong)}
-.mono{font-family:var(--f-display);font-weight:600;font-size:clamp(6rem,5rem + 5vw,9.5rem);line-height:1;letter-spacing:.04em;background:var(--gold-text);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:shimmer 7s linear infinite}
-.mono__mark{position:absolute;bottom:13%;width:84px;height:30px;opacity:.9}
 .person__body{padding:clamp(24px,3vw,38px)}
 .person__body h3{font-family:var(--f-display);font-weight:700;font-size:clamp(1.9rem,1.5rem + 1.2vw,2.4rem);line-height:1.05;color:var(--brown-700)}
 .person__role{margin:6px 0 16px;font-size:.66rem;font-weight:600;letter-spacing:.24em;text-transform:uppercase;color:var(--gold-700)}

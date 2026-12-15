@@ -18,6 +18,7 @@ html = html.replace('href="img/favicon.png"', f'href="{b64("img/favicon.png", "i
 html = html.replace('href="img/infinito.webp"', f'href="{b64("img/infinito.webp", "image/webp")}"')
 html = re.sub(r'\s+srcset="[^"]*"\s+sizes="[^"]*"', "", html)                    # usa solo la imagen completa
 html = html.replace('src="img/cinthya.webp"', f'src="{b64("img/cinthya.webp", "image/webp")}"')
+html = html.replace('src="img/paulina.webp"', f'src="{b64("img/paulina.webp", "image/webp")}"')
 html = html.replace('src="img/cinthya-cuadrada.webp"', f'src="{b64("img/cinthya-cuadrada.webp", "image/webp")}"')
 out = root / "medlongevity-standalone.html"
 out.write_text(html, encoding="utf-8")
