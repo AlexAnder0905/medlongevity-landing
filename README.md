@@ -12,9 +12,8 @@ medlongevity-standalone.html  versión de un solo archivo (se regenera con tools
 ```
 
 ## Pendientes antes de publicar
-1. **Formulario** (hoy en modo visualización, a pedido): para recibir inscripciones, en `js/main.js` completar `CONFIG.FORM_ENDPOINT` (servicio de formularios, Edge Function de Supabase, etc.).
-   Mientras esté vacío funciona en *modo demostración* (valida y confirma, pero no envía nada).
-2. **Política de privacidad / contacto**: el brochure no incluye teléfono, correo ni redes; no se inventó ninguno.
+1. **Formulario**: instalar `tools/apps-script-inscripciones.gs` en la planilla y pegar la URL en `CONFIG.FORM_ENDPOINT` (`js/main.js`).
+2. **Política de privacidad** (`privacidad.html`): confirmar el nombre o razón social del responsable.
 
 ## Rehacer el archivo único
 `python3 tools/build-standalone.py`

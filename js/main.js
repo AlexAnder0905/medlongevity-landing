@@ -6,10 +6,9 @@
   'use strict';
 
   /* ── Configuración editable ──────────────────────────────────────────────
-     FORM_ENDPOINT: URL que recibirá la inscripción por POST (JSON).
-     Ej.: un servicio de formularios, una Edge Function de Supabase, etc.
-     Mientras esté vacío, el formulario funciona en "modo demostración":
-     valida y muestra la confirmación, pero NO envía los datos a ningún lugar. */
+     FORM_ENDPOINT: URL de la aplicación web de Google Apps Script que guarda
+     las inscripciones (ver tools/apps-script-inscripciones.gs).
+     Mientras esté vacío, el formulario NO confirma nada: pide escribir por correo. */
   const CONFIG = {
     FORM_ENDPOINT: ''
   };
@@ -235,6 +234,7 @@
   /* ── Formulario de inscripción ──────────────────────────────────────── */
   const form = $('#form'), status = $('.form__status');
   const msgs = {
+    privacidad: 'Debes aceptar la política de privacidad.',
     nombre: 'Ingresa tu nombre completo.',
     email: 'Ingresa un correo electrónico válido.',
     telefono: 'Ingresa un teléfono o WhatsApp válido.',
@@ -262,7 +262,7 @@
       i.addEventListener('blur', () => { if (i.value) validate(i); });
       i.addEventListener('input', () => { if (i.getAttribute('aria-invalid') === 'true') validate(i); });
     });
-    $$('input[type=radio], input[name=enfermeria]', form).forEach((i) => i.addEventListener('change', () => validate(i)));
+    $$('input[type=radio], input[name=enfermeria], input[name=privacidad]', form).forEach((i) => i.addEventListener('change', () => validate(i)));
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -277,37 +277,30 @@
       if (first) { first.focus(); return; }
 
       const data = Object.fromEntries(new FormData(form).entries());
-      if (data.empresa) { return finish(data, true); } // honeypot: descarta bots en silencio
+      if (data.empresa) { return finish(data); } // honeypot: descarta bots en silencio
       delete data.empresa;
       data.diplomado = !!$('#f-dip').checked;
       form.classList.add('is-sending');
       try {
-        if (CONFIG.FORM_ENDPOINT) {
-          const res = await fetch(CONFIG.FORM_ENDPOINT, {
-            method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-            body: JSON.stringify({ ...data, origen: 'landing-medlongevity', fecha: new Date().toISOString() })
-          });
-          if (!res.ok) throw new Error('HTTP ' + res.status);
-        } else {
-          console.warn('[MedLongevity] Formulario en modo demostración: configura CONFIG.FORM_ENDPOINT en js/main.js para recibir las inscripciones.');
-          await new Promise((r) => setTimeout(r, 700));
-        }
-        finish(data, false);
+        if (!CONFIG.FORM_ENDPOINT) throw new Error('Formulario sin FORM_ENDPOINT');
+        // text/plain evita la consulta previa (preflight), que Google Apps Script no responde
+        const res = await fetch(CONFIG.FORM_ENDPOINT, {
+          method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(data)
+        });
+        const out = await res.json();
+        if (!res.ok || !out.ok) throw new Error('No se guardó la inscripción');
+        finish(data);
       } catch (err) {
         status.className = 'form__status is-err';
-        status.textContent = 'No pudimos enviar tu inscripción. Inténtalo de nuevo en unos minutos.';
+        status.textContent = 'No pudimos registrar tu inscripción. Escríbenos a cynthianaranjop@icloud.com.';
       } finally { form.classList.remove('is-sending'); }
     });
   }
-  function finish(data, silent) {
+  function finish(data) {
     const first = (data.nombre || '').trim().split(/\s+/)[0] || '';
     status.className = 'form__status is-ok';
     status.textContent = `¡Gracias${first ? ', ' + first : ''}! Recibimos tu solicitud para ${data.sede}. Te contactaremos para confirmar tu cupo.`;
-    if (!CONFIG.FORM_ENDPOINT && !silent) {
-      const s = document.createElement('small');
-      s.textContent = 'Modo demostración: este formulario aún no está conectado a un servicio de envío.';
-      status.append(s);
-    }
     form.reset();
     $$('.is-invalid', form).forEach((f) => f.classList.remove('is-invalid'));
   }

@@ -1074,6 +1074,9 @@ em{font-style:italic}
       <p class="field__err" role="alert"></p>
       <label class="check"><input type="checkbox" name="diplomado" id="f-dip"><span>Quiero recibir información del Diplomado en Medicina Integrativa y Longevidad (abril 2027).</span></label>
 
+      <label class="check"><input type="checkbox" name="privacidad" required><span>Acepto el uso de mis datos para gestionar esta inscripción, según la <a href="https://medlongevity-landing.vercel.app/privacidad" target="_blank" rel="noopener"><u>política de privacidad</u></a>.</span></label>
+      <p class="field__err" role="alert"></p>
+
       <input class="hp" type="text" name="empresa" tabindex="-1" autocomplete="off" aria-hidden="true">
 
       <button class="btn btn--gold btn--lg btn--block" type="submit"><span>Enviar inscripción</span><svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></button>
@@ -1101,9 +1104,9 @@ em{font-style:italic}
       <a href="#diplomado">Diplomado 2027</a>
       <a href="#inscripcion">Inscripción</a>
     </nav>
-    <p class="footer__note">Santiago · Viña del Mar<br>Enero 2027</p>
+    <p class="footer__note">Santiago · Viña del Mar<br>Enero 2027<br><a href="mailto:cynthianaranjop@icloud.com">cynthianaranjop@icloud.com</a></p>
   </div>
-  <div class="wrap footer__bar"><p>© <span id="year">2026</span> Academia MedLongevity. Todos los derechos reservados.</p><a href="#top">Volver arriba ↑</a></div>
+  <div class="wrap footer__bar"><p>© <span id="year">2026</span> Academia MedLongevity. Todos los derechos reservados.</p><a href="https://medlongevity-landing.vercel.app/privacidad">Política de privacidad</a><a href="#top">Volver arriba ↑</a></div>
 </footer>
 
 <a class="sticky-cta btn btn--gold" href="#inscripcion">Reserva tu cupo</a>
@@ -1116,10 +1119,9 @@ em{font-style:italic}
   'use strict';
 
   /* ── Configuración editable ──────────────────────────────────────────────
-     FORM_ENDPOINT: URL que recibirá la inscripción por POST (JSON).
-     Ej.: un servicio de formularios, una Edge Function de Supabase, etc.
-     Mientras esté vacío, el formulario funciona en "modo demostración":
-     valida y muestra la confirmación, pero NO envía los datos a ningún lugar. */
+     FORM_ENDPOINT: URL de la aplicación web de Google Apps Script que guarda
+     las inscripciones (ver tools/apps-script-inscripciones.gs).
+     Mientras esté vacío, el formulario NO confirma nada: pide escribir por correo. */
   const CONFIG = {
     FORM_ENDPOINT: ''
   };
@@ -1345,6 +1347,7 @@ em{font-style:italic}
   /* ── Formulario de inscripción ──────────────────────────────────────── */
   const form = $('#form'), status = $('.form__status');
   const msgs = {
+    privacidad: 'Debes aceptar la política de privacidad.',
     nombre: 'Ingresa tu nombre completo.',
     email: 'Ingresa un correo electrónico válido.',
     telefono: 'Ingresa un teléfono o WhatsApp válido.',
@@ -1372,7 +1375,7 @@ em{font-style:italic}
       i.addEventListener('blur', () => { if (i.value) validate(i); });
       i.addEventListener('input', () => { if (i.getAttribute('aria-invalid') === 'true') validate(i); });
     });
-    $$('input[type=radio], input[name=enfermeria]', form).forEach((i) => i.addEventListener('change', () => validate(i)));
+    $$('input[type=radio], input[name=enfermeria], input[name=privacidad]', form).forEach((i) => i.addEventListener('change', () => validate(i)));
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -1387,37 +1390,30 @@ em{font-style:italic}
       if (first) { first.focus(); return; }
 
       const data = Object.fromEntries(new FormData(form).entries());
-      if (data.empresa) { return finish(data, true); } // honeypot: descarta bots en silencio
+      if (data.empresa) { return finish(data); } // honeypot: descarta bots en silencio
       delete data.empresa;
       data.diplomado = !!$('#f-dip').checked;
       form.classList.add('is-sending');
       try {
-        if (CONFIG.FORM_ENDPOINT) {
-          const res = await fetch(CONFIG.FORM_ENDPOINT, {
-            method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-            body: JSON.stringify({ ...data, origen: 'landing-medlongevity', fecha: new Date().toISOString() })
-          });
-          if (!res.ok) throw new Error('HTTP ' + res.status);
-        } else {
-          console.warn('[MedLongevity] Formulario en modo demostración: configura CONFIG.FORM_ENDPOINT en js/main.js para recibir las inscripciones.');
-          await new Promise((r) => setTimeout(r, 700));
-        }
-        finish(data, false);
+        if (!CONFIG.FORM_ENDPOINT) throw new Error('Formulario sin FORM_ENDPOINT');
+        // text/plain evita la consulta previa (preflight), que Google Apps Script no responde
+        const res = await fetch(CONFIG.FORM_ENDPOINT, {
+          method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(data)
+        });
+        const out = await res.json();
+        if (!res.ok || !out.ok) throw new Error('No se guardó la inscripción');
+        finish(data);
       } catch (err) {
         status.className = 'form__status is-err';
-        status.textContent = 'No pudimos enviar tu inscripción. Inténtalo de nuevo en unos minutos.';
+        status.textContent = 'No pudimos registrar tu inscripción. Escríbenos a cynthianaranjop@icloud.com.';
       } finally { form.classList.remove('is-sending'); }
     });
   }
-  function finish(data, silent) {
+  function finish(data) {
     const first = (data.nombre || '').trim().split(/\s+/)[0] || '';
     status.className = 'form__status is-ok';
     status.textContent = `¡Gracias${first ? ', ' + first : ''}! Recibimos tu solicitud para ${data.sede}. Te contactaremos para confirmar tu cupo.`;
-    if (!CONFIG.FORM_ENDPOINT && !silent) {
-      const s = document.createElement('small');
-      s.textContent = 'Modo demostración: este formulario aún no está conectado a un servicio de envío.';
-      status.append(s);
-    }
     form.reset();
     $$('.is-invalid', form).forEach((f) => f.classList.remove('is-invalid'));
   }

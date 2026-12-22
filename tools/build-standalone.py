@@ -20,6 +20,7 @@ html = re.sub(r'\s+srcset="[^"]*"\s+sizes="[^"]*"', "", html)                   
 html = html.replace('src="img/cinthya.webp"', f'src="{b64("img/cinthya.webp", "image/webp")}"')
 html = html.replace('src="img/paulina.webp"', f'src="{b64("img/paulina.webp", "image/webp")}"')
 html = html.replace('src="img/cinthya-cuadrada.webp"', f'src="{b64("img/cinthya-cuadrada.webp", "image/webp")}"')
+html = html.replace('href="privacidad.html"', 'href="https://medlongevity-landing.vercel.app/privacidad"')
 out = root / "medlongevity-standalone.html"
 out.write_text(html, encoding="utf-8")
 print(f"OK → {out}  ({out.stat().st_size/1024:.0f} KB)")
